@@ -4,6 +4,8 @@ A fast arcade game made in **Unity 6 (C#)**. Slide the paddle, catch the falling
 
 **[Play it in your browser on Hugging Face](https://huggingface.co/spaces/Saadullah11011/coin-catcher)**
 
+**[Download the Android app (APK)](https://github.com/Sullah11011/coin-catcher/raw/main/android/CoinCatcher.apk)**: on-screen touch controls, works offline, Android 7 and newer.
+
 ![Coin Catcher screenshot](docs/screenshot.png)
 
 ## How to play
@@ -18,6 +20,12 @@ A fast arcade game made in **Unity 6 (C#)**. Slide the paddle, catch the falling
 - Red bomb: lose a life (you start with 3)
 - Difficulty ramps up over time: objects fall faster and bombs become more common (20% rising to 45%)
 - Your best score is saved between sessions
+
+## Android app
+
+[`android/CoinCatcher.apk`](android/CoinCatcher.apk) is a signed Android build of this game with on-screen touch controls. It runs the same HTML5 port as the browser version, full screen and offline.
+
+To install it, download the APK on your phone and tap it. The first time, Android asks you to allow installs from that app (for example Chrome or Files).
 
 ## How it's built
 
