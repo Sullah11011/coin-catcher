@@ -1,0 +1,56 @@
+# Coin Catcher
+
+A fast arcade game made in **Unity 6 (C#)**. Slide the paddle, catch the falling gold coins and dodge the red bombs. The longer you survive, the faster it gets.
+
+**[Play it in your browser on Hugging Face](https://huggingface.co/spaces/Saadullah11011/coin-catcher)**
+
+![Coin Catcher screenshot](docs/screenshot.png)
+
+## How to play
+
+| Action | Control |
+|---|---|
+| Move | A / D or Left / Right arrows |
+| Move (mouse or touch) | Hold the mouse button or finger where you want the paddle |
+| Restart after game over | R, Space or click |
+
+- Gold coin: +10 points
+- Red bomb: lose a life (you start with 3)
+- Difficulty ramps up over time: objects fall faster and bombs become more common (20% rising to 45%)
+- Your best score is saved between sessions
+
+## How it's built
+
+The whole game is created from code at runtime, so there are no prefabs or art files to manage. A single `GameBootstrap` component builds the camera, player, spawner and game manager.
+
+| Script | What it does |
+|---|---|
+| `GameBootstrap.cs` | Sets up the orthographic camera, player paddle, spawner and manager |
+| `GameManager.cs` | Score, lives, high score (PlayerPrefs), difficulty curve and IMGUI HUD |
+| `PlayerController.cs` | Keyboard plus mouse/touch-follow movement, clamped to the screen |
+| `Spawner.cs` | Spawns coins and bombs with a rising spawn rate and bomb chance |
+| `FallingObject.cs` | Falling movement, bomb spin and box-overlap catch detection |
+| `SpriteFactory.cs` | Generates square and circle sprites in code |
+
+## Open the project
+
+1. Install **Unity 6000.6** (Unity 6) with the WebGL Build Support module if you want browser builds.
+2. In Unity Hub choose **Add > Add project from disk** and select this folder.
+3. Open `Assets/Scenes/SampleScene.unity` and press **Play**.
+
+## Build for the web
+
+Menu **Build > WebGL (browser build)**, or from a terminal:
+
+```
+Unity.exe -batchmode -quit -projectPath . -executeMethod WebGLBuildTool.Build -logFile build.log
+```
+
+The build is written to `Builds/WebGL` without compression, so any static host (Hugging Face Spaces, GitHub Pages, itch.io) can serve it.
+
+## Author
+
+Made by **Saad Ullah**: AI engineer, trainer and game developer.
+[GitHub](https://github.com/Sullah11011) · [Hugging Face](https://huggingface.co/Saadullah11011) · [LinkedIn](https://www.linkedin.com/in/saadullah-/)
+
+Licensed under the MIT License.
