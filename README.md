@@ -48,6 +48,10 @@ Unity.exe -batchmode -quit -projectPath . -executeMethod WebGLBuildTool.Build -l
 
 The build is written to `Builds/WebGL` without compression, so any static host (Hugging Face Spaces, GitHub Pages, itch.io) can serve it.
 
+## Web version
+
+`web/index.html` is a faithful HTML5 port of this game (same level, rules and controls), so it runs instantly in any browser and powers the [Hugging Face Space](https://huggingface.co/spaces/Saadullah11011/coin-catcher). Open the file locally to play offline.
+
 ## Author
 
 Made by **Saad Ullah**: AI engineer, trainer and game developer.

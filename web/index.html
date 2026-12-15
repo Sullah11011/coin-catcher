@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coin Catcher - a game by Saad Ullah</title>
+<meta name="description" content="A fast arcade game made in Unity 6 with C#. Slide the paddle, catch the gold coins and dodge the red bombs. It speeds up the longer you survive.">
+<style>:root{--bg:#0b1220;--card:#121a2b;--ink:#eef2f8;--muted:#9aa6b8;--line:#243049;--acc:#1dbf73}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:22px 16px 40px}
+.tag{color:var(--acc);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:13px}
+h1{margin:6px 0 6px;font-size:clamp(28px,4vw,40px);letter-spacing:-.02em}
+p.lead{margin:0 0 16px;color:var(--muted);max-width:780px}
+.stage{position:relative;width:100%;aspect-ratio:16/9;background:#000;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none;image-rendering:pixelated}
+.stage .hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(0,0,0,.55);padding:6px 12px;border-radius:999px;font-size:13px;color:#fff;pointer-events:none;transition:opacity .3s}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 22px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;background:var(--card);cursor:pointer;font:inherit}
+.btn.p{background:var(--acc);color:#06130c;border-color:var(--acc)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+h2{font-size:18px;margin:0 0 10px}table{width:100%;border-collapse:collapse}td{padding:7px 0;border-bottom:1px solid var(--line);vertical-align:top}td:first-child{color:var(--muted);width:45%}
+.muted{color:var(--muted)}a{color:var(--acc)}
+@media(max-width:720px){.grid{grid-template-columns:minmax(0,1fr)}}</style></head><body><div class="wrap">
+<div class="tag">Unity 6 · C# · 2D arcade</div>
+<h1>Coin Catcher</h1>
+<p class="lead">A fast arcade game made in Unity 6 with C#. Slide the paddle, catch the gold coins and dodge the red bombs. It speeds up the longer you survive.</p>
+<div class="stage" id="stage"><canvas id="game" width="1280" height="720" tabindex="0" aria-label="Coin Catcher game"></canvas><div class="hint" id="hint">Click to play</div></div>
+<div class="bar"><button class="btn p" id="fs" type="button">Full screen</button><a class="btn" href="https://github.com/Sullah11011/coin-catcher" target="_blank" rel="noopener">Unity source code on GitHub</a><a class="btn" href="https://huggingface.co/Saadullah11011" target="_blank" rel="noopener">More by Saad Ullah</a></div>
+<div class="grid">
+<div class="card"><h2>Controls</h2><table><tr><td>Move</td><td>A / D or arrow keys</td></tr><tr><td>Mouse / touch</td><td>Hold where you want the paddle</td></tr><tr><td>Restart</td><td>R, Space or click</td></tr></table><p class="muted" style="margin:10px 0 0">Click the game first so it gets keyboard input.</p></div>
+<div class="card"><h2>About</h2><p style="margin:0 0 10px">Made by <b>Saad Ullah</b>, AI engineer, trainer and game developer. Designed and built in <b>Unity 6 with C#</b>; this page runs a faithful HTML5 port of the same game, so it plays instantly in any browser.</p><p class="muted" style="margin:0">The full Unity project is open source (MIT) on <a href="https://github.com/Sullah11011/coin-catcher">GitHub</a>.</p></div>
+</div></div>
+<script>
+(function(){const c=document.getElementById('game'),h=document.getElementById('hint');
+c.addEventListener('pointerdown',()=>{c.focus();h.style.opacity=0;});c.addEventListener('focus',()=>h.style.opacity=0);c.addEventListener('blur',()=>h.style.opacity=1);
+document.getElementById('fs').onclick=()=>{const s=document.getElementById('stage');(s.requestFullscreen||s.webkitRequestFullscreen).call(s);c.focus();};
+window.addEventListener('keydown',e=>{if(document.activeElement===c&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();},{passive:false});})();
+</script>
+<script>
+// Coin Catcher - HTML5 port of the Unity game (GameManager, PlayerController, Spawner, FallingObject).
+(() => {
+const cv = document.getElementById('game'), ctx = cv.getContext('2d');
+const W = 1280, H = 720, PPU = 72;            // orthographic size 5 -> 10 units tall = 720 px
+const halfW = W / PPU / 2, halfH = 5;          // world half extents
+const keys = new Set();
+cv.addEventListener('keydown', e => { keys.add(e.key.toLowerCase()); if (state === 'over' && ['r', ' '].includes(e.key.toLowerCase())) start(); });
+cv.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+let pointerDown = false, pointerX = 0;
+const toWorldX = e => { const r = cv.getBoundingClientRect(); return ((e.clientX - r.left) / r.width * W - W / 2) / PPU; };
+cv.addEventListener('pointerdown', e => { pointerDown = true; pointerX = toWorldX(e); if (state === 'over') start(); });
+cv.addEventListener('pointermove', e => { pointerX = toWorldX(e); });
+window.addEventListener('pointerup', () => pointerDown = false);
+
+// --- tiny synth for feedback sounds
+let ac = null;
+function beep(f, d, type = 'square', vol = .15, slide = 0) {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+    o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + d);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d);
+  } catch (e) {}
+}
+
+// --- game state
+let score, lives, difficulty, state, timer, objects, best = 0;
+try { best = +localStorage.getItem('CoinCatcher_HighScore') || 0; } catch (e) {}
+const player = { x: 0, y: -halfH + 1, w: 2, h: .4 };
+function start() { score = 0; lives = 3; difficulty = 0; state = 'play'; timer = 0; objects = []; player.x = 0; }
+start();
+
+function spawn() {
+  const x = (Math.random() * 2 - 1) * (halfW - .5);
+  const bomb = Math.random() < Math.min(.45, .2 + difficulty * .05);
+  objects.push({ x, y: halfH + 1, bomb, speed: 3 + Math.random() * 2 + difficulty * 1.5, rot: 0 });
+}
+
+function update(dt) {
+  if (state !== 'play') return;
+  difficulty += dt * .05;
+  // player: keyboard first, otherwise follow the pointer
+  let h = 0;
+  if (keys.has('a') || keys.has('arrowleft')) h -= 1;
+  if (keys.has('d') || keys.has('arrowright')) h += 1;
+  if (h) player.x += h * 10 * dt;
+  else if (pointerDown) { const d = pointerX - player.x, s = 20 * dt; player.x += Math.abs(d) <= s ? d : Math.sign(d) * s; }
+  const lim = halfW - player.w / 2; player.x = Math.max(-lim, Math.min(lim, player.x));
+  // spawner
+  timer -= dt;
+  if (timer <= 0) { timer = Math.max(.3, 1 - difficulty * .4); spawn(); }
+  // falling objects
+  for (const o of objects) {
+    o.y -= o.speed * dt; if (o.bomb) o.rot += Math.PI / 2 * dt;
+    const r = .35;
+    if (Math.abs(o.x - player.x) < player.w / 2 + r && Math.abs(o.y - player.y) < player.h / 2 + r) {
+      o.dead = true;
+      if (o.bomb) { lives--; beep(110, .35, 'sawtooth', .2, 40); if (lives <= 0) { lives = 0; state = 'over'; beep(220, .6, 'triangle', .2, 55); } }
+      else { score += 10; beep(880, .08, 'square', .1); beep(1320, .1, 'square', .08); if (score > best) { best = score; try { localStorage.setItem('CoinCatcher_HighScore', best); } catch (e) {} } }
+    }
+    if (o.y < -halfH - 1) o.dead = true;
+  }
+  objects = objects.filter(o => !o.dead);
+}
+
+const sx = x => W / 2 + x * PPU, sy = y => H / 2 - y * PPU;
+function draw() {
+  ctx.fillStyle = 'rgb(20,26,46)'; ctx.fillRect(0, 0, W, H);
+  // paddle
+  ctx.fillStyle = 'rgb(77,204,255)';
+  ctx.fillRect(sx(player.x - player.w / 2), sy(player.y + player.h / 2), player.w * PPU, player.h * PPU);
+  // coins and bombs
+  for (const o of objects) {
+    ctx.save(); ctx.translate(sx(o.x), sy(o.y)); ctx.rotate(-o.rot);
+    ctx.fillStyle = o.bomb ? 'rgb(230,51,51)' : 'rgb(255,217,26)';
+    ctx.beginPath(); ctx.arc(0, 0, .35 * PPU, 0, Math.PI * 2); ctx.fill();
+    if (o.bomb) { ctx.fillStyle = '#2a0b0b'; ctx.fillRect(-3, -.35 * PPU - 8, 6, 10); }
+    else { ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(-3, -14, 6, 28); }
+    ctx.restore();
+  }
+  // HUD
+  ctx.fillStyle = '#fff'; ctx.font = '24px system-ui,sans-serif'; ctx.textBaseline = 'top';
+  ctx.textAlign = 'left'; ctx.fillText('Score: ' + score, 15, 10); ctx.fillText('Best: ' + best, 15, 45);
+  ctx.textAlign = 'right'; ctx.fillText('Lives: ' + lives, W - 15, 10);
+  if (state === 'over') {
+    ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = 'bold 48px system-ui,sans-serif'; ctx.fillText('GAME OVER', W / 2, H / 2 - 45);
+    ctx.font = '24px system-ui,sans-serif'; ctx.fillText('Final score: ' + score, W / 2, H / 2 + 10);
+    ctx.fillText('Press R / Space / Click to restart', W / 2, H / 2 + 50);
+  }
+}
+
+let last = performance.now();
+function frame(t) { const dt = Math.min(.05, (t - last) / 1000); last = t; update(dt); draw(); requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+})();
+
+</script></body></html>
